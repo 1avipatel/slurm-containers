@@ -1,0 +1,28 @@
+From 491547943f7deed8a2afa1dd6c78dc87f3ec2054 Mon Sep 17 00:00:00 2001
+From: Nathan Rini <nrini@nvidia.com>
+Date: Tue, 14 Apr 2026 12:11:19 -0600
+Subject: [PATCH] conmgr - Always wake up poll() in _on_quiesce_timeout()
+
+Avoid poll() still running while all the connections should be closed.
+
+Changelog: slurmctld - Fix possible hang during reconfigure due to slow
+ client I/O due to timeout not being enforced.
+Ticket: 24793
+---
+ src/conmgr/watch.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/src/conmgr/watch.c b/src/conmgr/watch.c
+index d1e821b3877..5501b33edfa 100644
+--- a/src/conmgr/watch.c
++++ b/src/conmgr/watch.c
+@@ -1586,6 +1586,9 @@ static void _on_quiesce_timeout(void)
+ 
+ 	/* Close all connections but not listeners */
+ 	list_for_each(mgr.connections, _close_con_for_each, NULL);
++
++	/* Wake up poll() as all the connections should be closed */
++	pollctl_interrupt(__func__);
+ }
+ 
+ static void _quiesce_max_sleep(void)
